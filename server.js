@@ -10,8 +10,7 @@ import { MODEL_SIZE, cachedDirections, translate } from "./translate.js";
 const root = dirname(fileURLToPath(import.meta.url));
 if (existsSync(resolve(root, ".env")))
   process.loadEnvFile(resolve(root, ".env"));
-const port = Number(process.env.PORT || 4317);
-const address = "127.0.0.1:" + port;
+const startPort = Number(process.env.PORT) || 4317;
 const files = resolve(root, "public");
 const mime = {
   ".html": "text/html",
@@ -86,14 +85,19 @@ async function readJson(req) {
     throw error;
   }
 }
-function sameOrigin(req) {
+const localHosts = ["127.0.0.1", "localhost", "[::1]"];
+function localAddresses(port) {
+  return localHosts.map((host) => host + ":" + port);
+}
+function sameOrigin(req, port) {
   return (
-    req.headers.origin === "http://" + address &&
+    localHosts.some((host) => req.headers.origin === "http://" + host + ":" + port) &&
     req.headers["content-type"] === "application/json"
   );
 }
-async function serve(req, res) {
-  const url = new URL(req.url, "http://" + address);
+async function serve(req, res, port) {
+  const addresses = localAddresses(port);
+  const url = new URL(req.url, "http://" + addresses[0]);
   const json = (code, obj) => {
     res.writeHead(code, {
       "Content-Type": "application/json; charset=utf-8",
@@ -106,7 +110,7 @@ async function serve(req, res) {
     "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
-  if (req.headers.host !== address)
+  if (!addresses.includes(req.headers.host))
     return json(403, { error: "请使用本机地址打开开卷。" });
   if (url.pathname === "/api/status")
     return json(200, { requiresKey: true });
@@ -119,7 +123,7 @@ async function serve(req, res) {
     req.method === "POST" &&
     ["/api/read", "/api/translate"].includes(url.pathname)
   ) {
-    if (!sameOrigin(req)) return json(403, { error: "请求来源异常。" });
+    if (!sameOrigin(req, port)) return json(403, { error: "请求来源异常。" });
     let data;
     try {
       data = await readJson(req);
@@ -174,22 +178,50 @@ async function serve(req, res) {
   });
   res.end(bytes);
 }
+async function listenAvailable(server, startPort) {
+  let port = startPort;
+  for (;;) {
+    try {
+      await new Promise((resolve, reject) => {
+        const onError = (error) => {
+          server.off("listening", onListening);
+          reject(error);
+        };
+        const onListening = () => {
+          server.off("error", onError);
+          resolve();
+        };
+        server.once("error", onError);
+        server.once("listening", onListening);
+        server.listen(port, "127.0.0.1");
+      });
+      return port;
+    } catch (error) {
+      if (error.code !== "EADDRINUSE" || port >= 65535) throw error;
+      port += 1;
+    }
+  }
+}
 if (resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  http
-    .createServer((req, res) =>
-      serve(req, res).catch(() => {
-        res.writeHead(404);
-        res.end();
-      }),
-    )
-    .listen(port, "127.0.0.1", () => {
-      const url = "http://" + address;
-      console.log("开卷 " + url);
+  const server = http.createServer((req, res) =>
+    serve(req, res, server.address().port).catch(() => {
+      res.writeHead(404);
+      res.end();
+    }),
+  );
+  listenAvailable(server, startPort)
+    .then((port) => {
+      const url = "http://127.0.0.1:" + port;
+      console.log("开卷已启动：" + url);
       if (process.platform === "win32" && process.argv.includes("--open")) {
         spawn("explorer.exe", [url], {
           windowsHide: true,
           stdio: "ignore",
         }).unref();
       }
+    })
+    .catch((error) => {
+      console.error("开卷启动失败：" + error.message);
+      process.exit(1);
     });
 }
