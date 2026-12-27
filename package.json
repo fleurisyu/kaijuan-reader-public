@@ -1,0 +1,17 @@
+{
+  "name": "kaijuan-reader",
+  "version": "0.2.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "description": "开卷 · 公开版（中文电子书阅读与 AI 伴读，MITNC-1.0）",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}

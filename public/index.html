@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>开卷</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <button id="home" aria-label="开卷首页">开卷</button>
+      <div class="readingBar">
+        <span id="bookHead">
+          <strong id="name"></strong>
+        </span>
+        <div class="readingActions">
+          <span id="pageNo" role="status" aria-live="polite"></span>
+          <button id="outline" title="章节目录与书内检索">目录</button
+          ><button id="tabs">彩签</button><button id="notes">笔记</button>
+        </div>
+      </div>
+      <nav>
+        <button id="shelf" aria-label="我的书架">
+          <span class="fullLabel">我的</span>书架
+        </button>
+        <button id="notebooks" aria-label="跨书笔记本">笔记本</button>
+        <button id="import" aria-label="导入电子书">
+          导入<span class="fullLabel">电子书</span>
+        </button>
+        <button
+          id="ai"
+          role="switch"
+          aria-checked="false"
+          aria-label="AI 伴读，已关闭"
+          title="启用 DeepSeek 伴读"
+        >
+          <span>AI<span class="fullLabel"> 伴读</span></span
+          ><span class="switch"></span>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section id="welcome" aria-label="开卷书房">
+        <canvas id="stars" aria-hidden="true"></canvas>
+        <button id="enter" aria-label="进入书房"></button>
+        <p id="staticNote" hidden>
+          线上演示版不提供 AI 伴读与本机翻译，请在本机运行开卷。
+        </p>
+      </section>
+      <section id="library" hidden>
+        <div id="rack"></div>
+        <div id="spineShelf" hidden>
+          <div id="spineHead">
+            <h2>我的书架<small id="spineCount"></small></h2>
+            <button id="spineManage">管理书籍</button>
+          </div>
+          <div id="bookcase">
+            <div class="shelfRow" data-row="0"></div>
+            <div class="shelfRow" data-row="1"></div>
+            <div class="shelfRow" data-row="2"></div>
+          </div>
+          <div id="rackPager" hidden>
+            <button id="rackPrev" aria-label="上一架" hidden>‹</button>
+            <span id="rackLabel" hidden></span>
+            <button id="rackNext" aria-label="下一架" hidden>›</button>
+          </div>
+        </div>
+        <div id="emptyShelf" hidden>
+          <h2>书架还是空的</h2>
+          <button id="addFirst" class="secondary">导入电子书</button>
+        </div>
+        <div class="libraryControls" id="libraryControls">
+          <div class="shelfTitleRow" role="group" aria-label="切换藏书">
+            <button id="prevBook" aria-label="上一本"></button>
+            <h2 id="shelfBookTitle" aria-live="polite"></h2>
+            <button id="nextBook" aria-label="下一本"></button>
+          </div>
+          <div id="currentBook">
+            <button id="continue">开始阅读</button
+            ><button id="cover" title="改名、更换封面或移出书架">
+              管理书籍
+            </button>
+          </div>
+        </div>
+        <div id="shelfFooter">
+          <div id="shelfViews" role="group" aria-label="书架视图">
+            <button id="toStack" aria-pressed="true">叠放</button>
+            <button id="toSpines" aria-pressed="false">书架</button>
+          </div>
+          <button id="retired" hidden></button>
+        </div>
+      </section>
+      <section id="themes" hidden aria-label="跨书笔记本">
+        <div id="themesHead">
+          <h2>跨书笔记本</h2>
+          <button id="newNotebook">＋　新建笔记本</button>
+          <button id="themesBack" hidden>返回阅读</button>
+        </div>
+        <div id="notebookGrid"></div>
+        <div id="themesEmpty" hidden>
+          <button id="createFirstNotebook" class="primary">新建第一本笔记本</button>
+        </div>
+      </section>
+      <section id="notebook" hidden aria-label="笔记本内容">
+        <div id="journal">
+          <div id="journalIndex">
+            <div class="journalHead">
+              <h2>笔记本</h2>
+              <button id="notebookAll" aria-label="全部笔记本">全部 ›</button>
+            </div>
+            <div id="journalList" class="drawerNotebookList" aria-label="切换笔记本"></div>
+            <button id="journalNew" class="drawerNew">＋ 新建笔记本</button>
+          </div>
+          <div id="journalPage">
+            <div id="notebookTop" class="journalHead">
+              <h2 id="notebookTitle"></h2>
+              <button id="notebookExport" aria-label="导出这本">导出</button>
+              <button id="notebookManage" aria-label="管理这本">管理</button>
+            </div>
+            <div id="notebookPane"></div>
+          </div>
+        </div>
+      </section>
+      <section id="reader" hidden>
+        <div id="desk" data-paper="0" data-ribbon="0">
+          <div id="paperTint" aria-hidden="true"></div>
+          <div id="tools">
+            <button
+              id="pen"
+              aria-label="钢笔"
+              title="钢笔 · 划线写笔记"
+            ></button>
+            <button
+              id="marker"
+              aria-label="荧光笔"
+              title="荧光笔 · 划亮原文"
+            ></button>
+            <button
+              id="eraser"
+              aria-label="橡皮擦"
+              title="橡皮擦 · 点选已有勾画"
+            >
+              橡皮擦
+            </button>
+            <div id="palette" hidden></div>
+            <button
+              id="translate"
+              aria-pressed="false"
+              aria-label="翻译选段"
+              title="划选原文，在本机进行中英互译"
+            >
+              翻译
+            </button>
+          </div>
+          <div id="spread">
+            <article
+              id="left"
+              class="page"
+              tabindex="0"
+              role="document"
+              aria-label="正文，左页"
+            ></article>
+            <article
+              id="right"
+              class="page"
+              tabindex="0"
+              role="document"
+              aria-label="正文，右页"
+            ></article>
+            <aside id="aside" hidden></aside>
+          </div>
+          <div id="ribbons"></div>
+          <button id="returnMark" hidden aria-label="返回书签">书签</button>
+          <div id="fontControls" role="group" aria-label="正文字号">
+            <button id="smaller" aria-label="缩小字号">字−</button>
+            <button id="larger" aria-label="放大字号">字＋</button>
+          </div>
+          <button
+            id="notebookPeek"
+            hidden
+            aria-expanded="false"
+            aria-controls="notebookDrawer"
+            aria-label="抽出跨书笔记本"
+          >
+            <span class="peekCover" aria-hidden="true"></span>
+          </button>
+          <div
+            id="notebookDrawer"
+            hidden
+            role="region"
+            aria-label="跨书笔记本"
+          >
+            <div id="drawerRail" aria-label="我的笔记本"></div>
+            <div class="drawerBook">
+              <div class="drawerHead">
+                <h2 id="drawerTitle">跨书笔记本</h2>
+                <div class="row drawerActions">
+                  <button id="drawerNew">＋ 新建笔记本</button>
+                  <button id="drawerCollect" hidden>收录原文</button>
+                  <button id="drawerManage" title="改名或换封面">编辑</button>
+                  <button id="drawerSwitch">换本</button>
+                  <button id="drawerAll" title="全部笔记本">全部</button>
+                  <button id="drawerFold">收起</button>
+                </div>
+              </div>
+              <div id="drawerPane"></div>
+            </div>
+          </div>
+        </div>
+        <footer>
+          <button id="prev" aria-label="上一页">←</button>
+          <input
+            id="progress"
+            type="range"
+            min="0"
+            max="1000"
+            value="0"
+            aria-label="阅读进度"
+          /><output id="percent"></output>
+          <button id="next" aria-label="下一页">→</button>
+        </footer>
+      </section>
+    </main>
+    <dialog id="popup" aria-labelledby="heading">
+      <button id="close" aria-label="关闭">×</button>
+      <h2 id="heading"></h2>
+      <div id="content"></div>
+    </dialog>
+    <div id="message" role="status" hidden></div>
+    <div id="dropHint" hidden>松开即导入 EPUB、TXT、Markdown、HTML 或 Word（.docx）</div>
+  </body>
+</html>
