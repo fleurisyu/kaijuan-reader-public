@@ -1,0 +1,31 @@
+/* A solid cloth binding and gilt rule stay behind the illustration on slow links. */
+.cover[data-cloth="0"] { --cloth: #0a4345; }
+.cover[data-cloth="1"] { --cloth: #731916; }
+.cover[data-cloth="2"] { --cloth: #15213b; }
+.cover[data-cloth="3"] { --cloth: #2d391c; }
+.cover[data-cloth="4"] { --cloth: #492036; }
+.cover[data-cloth] {
+  background:
+    var(--art) center / 100% 100% no-repeat,
+    linear-gradient(#cdad70, #cdad70) center 4% / 89% 1px no-repeat,
+    linear-gradient(#cdad70, #cdad70) center 96% / 89% 1px no-repeat,
+    repeating-linear-gradient(90deg, #fff1 0 1px, transparent 1px 3px),
+    var(--cloth, #473329);
+}
+#trialTip {
+  pointer-events: none;
+  color: #ffe7b7;
+  font: 14px/1.45 var(--serif);
+  text-shadow: 0 1px 3px #171008;
+  animation: trial-fade .22s ease-out;
+  text-wrap: balance;
+  min-width: 0;
+}
+#trialTip:empty { display: none; }
+@keyframes trial-fade { from { opacity: 0; } }
+@media (max-width: 760px) {
+  #trialTip { font-size: 12px; text-align: center; flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #trialTip { animation: none; }
+}
